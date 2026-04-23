@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>天气查询应用</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container" id="appContainer">
+    <header class="app-header">
+      <div class="header-content">
+        <h1>天气查询</h1>
+        <button id="themeToggle" class="theme-toggle" title="切换主题">
+          <span class="theme-icon">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div class="search-section">
+        <div class="search-container">
+          <select id="favoriteCities" class="favorite-select">
+            <option value="">收藏城市</option>
+          </select>
+          <input 
+            type="text" 
+            id="cityInput" 
+            placeholder="请输入城市名称" 
+            class="city-input"
+          >
+          <button id="searchBtn" class="search-btn">
+            搜索
+          </button>
+          <button id="favoriteBtn" class="favorite-btn" title="收藏当前城市">
+            ☆
+          </button>
+        </div>
+      </div>
+
+      <!-- 骨架屏加载状态 -->
+      <div class="skeleton-loading" id="skeletonLoading" style="display: none;">
+        <div class="skeleton-card current-weather-skeleton">
+          <div class="skeleton-header">
+            <div class="skeleton-text skeleton-title"></div>
+            <div class="skeleton-text skeleton-subtitle"></div>
+          </div>
+          <div class="skeleton-main">
+            <div class="skeleton-icon"></div>
+            <div class="skeleton-temp"></div>
+          </div>
+          <div class="skeleton-details">
+            <div class="skeleton-detail-item"></div>
+            <div class="skeleton-detail-item"></div>
+            <div class="skeleton-detail-item"></div>
+            <div class="skeleton-detail-item"></div>
+          </div>
+        </div>
+
+        <div class="skeleton-card advice-skeleton">
+          <div class="skeleton-text skeleton-section-title"></div>
+          <div class="skeleton-advice-content">
+            <div class="skeleton-icon-small"></div>
+            <div class="skeleton-text-lines">
+              <div class="skeleton-text-line"></div>
+              <div class="skeleton-text-line"></div>
+              <div class="skeleton-text-line short"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="skeleton-card forecast-skeleton">
+          <div class="skeleton-text skeleton-section-title"></div>
+          <div class="skeleton-forecast-cards">
+            <div class="skeleton-forecast-card"></div>
+            <div class="skeleton-forecast-card"></div>
+            <div class="skeleton-forecast-card"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="error-message" id="errorMessage" style="display: none;">
+        <p id="errorText"></p>
+      </div>
+
+      <div class="weather-info" id="weatherInfo" style="display: none;">
+        <div class="current-weather">
+          <div class="weather-header">
+            <h2 id="cityName">北京</h2>
+            <p id="weatherDescription">晴朗</p>
+          </div>
+          <div class="weather-main">
+            <div class="weather-icon">
+              <img id="weatherIcon" src="" alt="天气图标">
+            </div>
+            <div class="temperature">
+              <span id="currentTemp">25</span>°C
+            </div>
+            <div class="feels-like">
+              体感温度: <span id="feelsLike">26</span>°C
+            </div>
+          </div>
+          <div class="weather-details">
+            <div class="detail-item">
+              <div class="detail-icon">💧</div>
+              <div class="detail-info">
+                <span class="detail-label">湿度</span>
+                <span class="detail-value"><span id="humidity">60</span>%</span>
+              </div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-icon">💨</div>
+              <div class="detail-info">
+                <span class="detail-label">风速</span>
+                <span class="detail-value"><span id="windSpeed">3.5</span> m/s</span>
+              </div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-icon">🌡️</div>
+              <div class="detail-info">
+                <span class="detail-label">气压</span>
+                <span class="detail-value"><span id="pressure">1013</span> hPa</span>
+              </div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-icon">👁️</div>
+              <div class="detail-info">
+                <span class="detail-label">能见度</span>
+                <span class="detail-value"><span id="visibility">10</span> km</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="travel-advice" id="travelAdvice">
+          <div class="advice-header">
+            <h3>出行建议</h3>
+            <button id="toggleAdvice" class="toggle-advice-btn">
+              <span class="toggle-icon">▼</span>
+            </button>
+          </div>
+          <div class="advice-content" id="adviceContent">
+            <div class="advice-icon" id="adviceIcon">☀️</div>
+            <p id="adviceText" class="advice-text">今天天气晴朗，适合外出活动。建议涂抹防晒霜，注意防晒。</p>
+          </div>
+        </div>
+
+        <div class="forecast-section">
+          <h3>未来三天天气预报</h3>
+          <div class="forecast-container">
+            <button class="scroll-btn left" id="scrollLeft">‹</button>
+            <div class="forecast-cards-wrapper" id="forecastCardsWrapper">
+              <div class="forecast-cards" id="forecastCards">
+                <!-- 天气预报卡片将通过JavaScript动态生成 -->
+              </div>
+            </div>
+            <button class="scroll-btn right" id="scrollRight">›</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <p>数据来源: OpenWeatherMap</p>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
