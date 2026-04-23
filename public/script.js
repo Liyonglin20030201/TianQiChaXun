@@ -7,6 +7,9 @@ class WeatherApp {
     this.isDragging = false;
     this.startX = 0;
     this.scrollLeft = 0;
+    this.isSearching = false;
+    this.searchDebounceTimer = null;
+    this.DEBOUNCE_DELAY = 500;
     
     this.initElements();
     this.initTheme();
@@ -81,17 +84,17 @@ class WeatherApp {
   }
 
   initEventListeners() {
-    this.searchBtn.addEventListener('click', () => this.searchWeather());
+    this.searchBtn.addEventListener('click', () => this.debouncedSearch());
     this.cityInput.addEventListener('keypress', (e) => {
       if (e.key === 'Enter') {
-        this.searchWeather();
+        this.debouncedSearch();
       }
     });
     this.favoriteBtn.addEventListener('click', () => this.toggleFavorite());
     this.favoriteSelect.addEventListener('change', (e) => {
       if (e.target.value) {
         this.cityInput.value = e.target.value;
-        this.searchWeather();
+        this.debouncedSearch();
         e.target.value = '';
       }
     });
@@ -103,66 +106,90 @@ class WeatherApp {
     this.initSwipeGestures();
   }
 
+  debouncedSearch() {
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
+    }
+    
+    this.searchDebounceTimer = setTimeout(() => {
+      this.searchWeather();
+    }, this.DEBOUNCE_DELAY);
+  }
+
+  setSearchState(isSearching) {
+    this.isSearching = isSearching;
+    this.searchBtn.disabled = isSearching;
+    this.cityInput.disabled = isSearching;
+    this.favoriteSelect.disabled = isSearching;
+    
+    if (isSearching) {
+      this.searchBtn.style.opacity = '0.6';
+      this.searchBtn.style.cursor = 'not-allowed';
+      this.searchBtn.textContent = '搜索中...';
+    } else {
+      this.searchBtn.style.opacity = '1';
+      this.searchBtn.style.cursor = 'pointer';
+      this.searchBtn.textContent = '搜索';
+    }
+  }
+
+  isMobileDevice() {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+           (navigator.maxTouchPoints > 1);
+  }
+
   initSwipeGestures() {
     const cards = this.forecastCards;
+    const isMobile = this.isMobileDevice();
 
-    cards.addEventListener('touchstart', (e) => {
-      this.isDragging = true;
-      this.startX = e.touches[0].pageX - cards.offsetLeft;
-      this.scrollLeft = cards.scrollLeft;
-      cards.style.scrollBehavior = 'auto';
-    });
+    if (isMobile) {
+      cards.addEventListener('scroll', () => {
+        this.updateScrollButtons();
+      });
 
-    cards.addEventListener('touchmove', (e) => {
-      if (!this.isDragging) return;
-      e.preventDefault();
-      const x = e.touches[0].pageX - cards.offsetLeft;
-      const walk = (x - this.startX) * 1.5;
-      cards.scrollLeft = this.scrollLeft - walk;
-    });
+      cards.addEventListener('scrollend', () => {
+        this.snapToNearestCard();
+      });
 
-    cards.addEventListener('touchend', () => {
-      this.isDragging = false;
-      cards.style.scrollBehavior = 'smooth';
-      this.snapToNearestCard();
-    });
+      cards.style.scrollSnapType = 'x mandatory';
+    } else {
+      cards.addEventListener('mousedown', (e) => {
+        this.isDragging = true;
+        this.startX = e.pageX - cards.offsetLeft;
+        this.scrollLeft = cards.scrollLeft;
+        cards.style.scrollBehavior = 'auto';
+        cards.style.cursor = 'grabbing';
+      });
 
-    cards.addEventListener('mousedown', (e) => {
-      this.isDragging = true;
-      this.startX = e.pageX - cards.offsetLeft;
-      this.scrollLeft = cards.scrollLeft;
-      cards.style.scrollBehavior = 'auto';
-      cards.style.cursor = 'grabbing';
-    });
+      cards.addEventListener('mousemove', (e) => {
+        if (!this.isDragging) return;
+        e.preventDefault();
+        const x = e.pageX - cards.offsetLeft;
+        const walk = (x - this.startX) * 1.5;
+        cards.scrollLeft = this.scrollLeft - walk;
+      });
 
-    cards.addEventListener('mousemove', (e) => {
-      if (!this.isDragging) return;
-      e.preventDefault();
-      const x = e.pageX - cards.offsetLeft;
-      const walk = (x - this.startX) * 1.5;
-      cards.scrollLeft = this.scrollLeft - walk;
-    });
-
-    cards.addEventListener('mouseup', () => {
-      if (!this.isDragging) return;
-      this.isDragging = false;
-      cards.style.scrollBehavior = 'smooth';
-      cards.style.cursor = 'grab';
-      this.snapToNearestCard();
-    });
-
-    cards.addEventListener('mouseleave', () => {
-      if (this.isDragging) {
+      cards.addEventListener('mouseup', () => {
+        if (!this.isDragging) return;
         this.isDragging = false;
         cards.style.scrollBehavior = 'smooth';
         cards.style.cursor = 'grab';
         this.snapToNearestCard();
-      }
-    });
+      });
 
-    cards.addEventListener('scroll', () => {
-      this.updateScrollButtons();
-    });
+      cards.addEventListener('mouseleave', () => {
+        if (this.isDragging) {
+          this.isDragging = false;
+          cards.style.scrollBehavior = 'smooth';
+          cards.style.cursor = 'grab';
+          this.snapToNearestCard();
+        }
+      });
+
+      cards.addEventListener('scroll', () => {
+        this.updateScrollButtons();
+      });
+    }
   }
 
   snapToNearestCard() {
@@ -262,6 +289,7 @@ class WeatherApp {
 
   showError(message) {
     this.hideSkeletonLoading();
+    this.setSearchState(false);
     this.errorMessage.style.display = 'block';
     this.errorText.textContent = message;
     this.weatherInfo.style.display = 'none';
@@ -269,17 +297,23 @@ class WeatherApp {
 
   showWeather() {
     this.hideSkeletonLoading();
+    this.setSearchState(false);
     this.errorMessage.style.display = 'none';
     this.weatherInfo.style.display = 'grid';
   }
 
   async searchWeather() {
+    if (this.isSearching) {
+      return;
+    }
+
     const city = this.cityInput.value.trim();
     if (!city) {
       this.showError('请输入城市名称');
       return;
     }
 
+    this.setSearchState(true);
     this.showSkeletonLoading();
 
     try {
