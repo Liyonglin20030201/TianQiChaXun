@@ -2,7 +2,14 @@ class WeatherApp {
   constructor() {
     this.currentCity = null;
     this.favoriteCities = this.loadFavoriteCities();
+    this.isAdviceExpanded = false;
+    this.isDarkMode = false;
+    this.isDragging = false;
+    this.startX = 0;
+    this.scrollLeft = 0;
+    
     this.initElements();
+    this.initTheme();
     this.initEventListeners();
     this.loadFavoriteCitiesToSelect();
   }
@@ -13,13 +20,64 @@ class WeatherApp {
     this.favoriteBtn = document.getElementById('favoriteBtn');
     this.favoriteSelect = document.getElementById('favoriteCities');
     this.loading = document.getElementById('loading');
+    this.skeletonLoading = document.getElementById('skeletonLoading');
     this.errorMessage = document.getElementById('errorMessage');
     this.errorText = document.getElementById('errorText');
     this.weatherInfo = document.getElementById('weatherInfo');
     this.forecastCards = document.getElementById('forecastCards');
+    this.forecastCardsWrapper = document.getElementById('forecastCardsWrapper');
     this.scrollLeftBtn = document.getElementById('scrollLeft');
     this.scrollRightBtn = document.getElementById('scrollRight');
     this.appContainer = document.getElementById('appContainer');
+    this.themeToggle = document.getElementById('themeToggle');
+    this.themeIcon = document.querySelector('.theme-icon');
+    this.toggleAdviceBtn = document.getElementById('toggleAdvice');
+    this.adviceContent = document.getElementById('adviceContent');
+  }
+
+  initTheme() {
+    const savedTheme = localStorage.getItem('theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    
+    if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+      this.enableDarkMode();
+    } else {
+      this.enableLightMode();
+    }
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+      if (!localStorage.getItem('theme')) {
+        if (e.matches) {
+          this.enableDarkMode();
+        } else {
+          this.enableLightMode();
+        }
+      }
+    });
+  }
+
+  enableDarkMode() {
+    this.isDarkMode = true;
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('theme', 'dark');
+    this.themeIcon.textContent = '☀️';
+    this.themeToggle.setAttribute('title', '切换到亮色模式');
+  }
+
+  enableLightMode() {
+    this.isDarkMode = false;
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('theme', 'light');
+    this.themeIcon.textContent = '🌙';
+    this.themeToggle.setAttribute('title', '切换到深色模式');
+  }
+
+  toggleTheme() {
+    if (this.isDarkMode) {
+      this.enableLightMode();
+    } else {
+      this.enableDarkMode();
+    }
   }
 
   initEventListeners() {
@@ -39,6 +97,103 @@ class WeatherApp {
     });
     this.scrollLeftBtn.addEventListener('click', () => this.scrollForecast('left'));
     this.scrollRightBtn.addEventListener('click', () => this.scrollForecast('right'));
+    this.themeToggle.addEventListener('click', () => this.toggleTheme());
+    this.toggleAdviceBtn.addEventListener('click', () => this.toggleAdvice());
+
+    this.initSwipeGestures();
+  }
+
+  initSwipeGestures() {
+    const cards = this.forecastCards;
+
+    cards.addEventListener('touchstart', (e) => {
+      this.isDragging = true;
+      this.startX = e.touches[0].pageX - cards.offsetLeft;
+      this.scrollLeft = cards.scrollLeft;
+      cards.style.scrollBehavior = 'auto';
+    });
+
+    cards.addEventListener('touchmove', (e) => {
+      if (!this.isDragging) return;
+      e.preventDefault();
+      const x = e.touches[0].pageX - cards.offsetLeft;
+      const walk = (x - this.startX) * 1.5;
+      cards.scrollLeft = this.scrollLeft - walk;
+    });
+
+    cards.addEventListener('touchend', () => {
+      this.isDragging = false;
+      cards.style.scrollBehavior = 'smooth';
+      this.snapToNearestCard();
+    });
+
+    cards.addEventListener('mousedown', (e) => {
+      this.isDragging = true;
+      this.startX = e.pageX - cards.offsetLeft;
+      this.scrollLeft = cards.scrollLeft;
+      cards.style.scrollBehavior = 'auto';
+      cards.style.cursor = 'grabbing';
+    });
+
+    cards.addEventListener('mousemove', (e) => {
+      if (!this.isDragging) return;
+      e.preventDefault();
+      const x = e.pageX - cards.offsetLeft;
+      const walk = (x - this.startX) * 1.5;
+      cards.scrollLeft = this.scrollLeft - walk;
+    });
+
+    cards.addEventListener('mouseup', () => {
+      if (!this.isDragging) return;
+      this.isDragging = false;
+      cards.style.scrollBehavior = 'smooth';
+      cards.style.cursor = 'grab';
+      this.snapToNearestCard();
+    });
+
+    cards.addEventListener('mouseleave', () => {
+      if (this.isDragging) {
+        this.isDragging = false;
+        cards.style.scrollBehavior = 'smooth';
+        cards.style.cursor = 'grab';
+        this.snapToNearestCard();
+      }
+    });
+
+    cards.addEventListener('scroll', () => {
+      this.updateScrollButtons();
+    });
+  }
+
+  snapToNearestCard() {
+    const cards = this.forecastCards;
+    const cardElements = cards.querySelectorAll('.forecast-card');
+    
+    if (cardElements.length === 0) return;
+
+    const cardWidth = cardElements[0].offsetWidth + 16;
+    const currentScroll = cards.scrollLeft;
+    const cardIndex = Math.round(currentScroll / cardWidth);
+    const targetScroll = cardIndex * cardWidth;
+
+    cards.scrollTo({
+      left: targetScroll,
+      behavior: 'smooth'
+    });
+
+    setTimeout(() => this.updateScrollButtons(), 300);
+  }
+
+  toggleAdvice() {
+    this.isAdviceExpanded = !this.isAdviceExpanded;
+    
+    if (this.isAdviceExpanded) {
+      this.adviceContent.classList.add('expanded');
+      this.toggleAdviceBtn.classList.add('expanded');
+    } else {
+      this.adviceContent.classList.remove('expanded');
+      this.toggleAdviceBtn.classList.remove('expanded');
+    }
   }
 
   loadFavoriteCities() {
@@ -95,25 +250,25 @@ class WeatherApp {
     }
   }
 
-  showLoading() {
-    this.loading.style.display = 'block';
+  showSkeletonLoading() {
+    this.skeletonLoading.style.display = 'grid';
     this.weatherInfo.style.display = 'none';
     this.errorMessage.style.display = 'none';
   }
 
-  hideLoading() {
-    this.loading.style.display = 'none';
+  hideSkeletonLoading() {
+    this.skeletonLoading.style.display = 'none';
   }
 
   showError(message) {
-    this.hideLoading();
+    this.hideSkeletonLoading();
     this.errorMessage.style.display = 'block';
     this.errorText.textContent = message;
     this.weatherInfo.style.display = 'none';
   }
 
   showWeather() {
-    this.hideLoading();
+    this.hideSkeletonLoading();
     this.errorMessage.style.display = 'none';
     this.weatherInfo.style.display = 'grid';
   }
@@ -125,7 +280,7 @@ class WeatherApp {
       return;
     }
 
-    this.showLoading();
+    this.showSkeletonLoading();
 
     try {
       const [currentData, forecastData] = await Promise.all([
@@ -139,6 +294,11 @@ class WeatherApp {
       this.displayForecast(forecastData.forecasts);
       this.updateBackground(currentData);
       this.generateTravelAdvice(currentData);
+      
+      this.isAdviceExpanded = false;
+      this.adviceContent.classList.remove('expanded');
+      this.toggleAdviceBtn.classList.remove('expanded');
+      
       this.showWeather();
     } catch (error) {
       this.showError(error.message || '获取天气数据失败');
@@ -202,15 +362,23 @@ class WeatherApp {
       this.forecastCards.appendChild(card);
     });
 
+    this.forecastCards.scrollLeft = 0;
     this.updateScrollButtons();
   }
 
   scrollForecast(direction) {
-    const scrollAmount = 200;
+    const cards = this.forecastCards;
+    const cardElements = cards.querySelectorAll('.forecast-card');
+    
+    if (cardElements.length === 0) return;
+
+    const cardWidth = cardElements[0].offsetWidth + 16;
+    const currentScroll = cards.scrollLeft;
+    
     if (direction === 'left') {
-      this.forecastCards.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+      cards.scrollBy({ left: -cardWidth, behavior: 'smooth' });
     } else {
-      this.forecastCards.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+      cards.scrollBy({ left: cardWidth, behavior: 'smooth' });
     }
 
     setTimeout(() => this.updateScrollButtons(), 300);
@@ -218,8 +386,8 @@ class WeatherApp {
 
   updateScrollButtons() {
     const { scrollLeft, scrollWidth, clientWidth } = this.forecastCards;
-    this.scrollLeftBtn.disabled = scrollLeft <= 0;
-    this.scrollRightBtn.disabled = scrollLeft >= scrollWidth - clientWidth - 10;
+    this.scrollLeftBtn.disabled = scrollLeft <= 5;
+    this.scrollRightBtn.disabled = scrollLeft >= scrollWidth - clientWidth - 5;
   }
 
   updateBackground(data) {

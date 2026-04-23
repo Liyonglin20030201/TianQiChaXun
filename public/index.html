@@ -9,7 +9,12 @@
 <body>
   <div class="app-container" id="appContainer">
     <header class="app-header">
-      <h1>天气查询</h1>
+      <div class="header-content">
+        <h1>天气查询</h1>
+        <button id="themeToggle" class="theme-toggle" title="切换主题">
+          <span class="theme-icon">🌙</span>
+        </button>
+      </div>
     </header>
 
     <main class="main-content">
@@ -33,9 +38,45 @@
         </div>
       </div>
 
-      <div class="loading" id="loading" style="display: none;">
-        <div class="spinner"></div>
-        <p>加载中...</p>
+      <!-- 骨架屏加载状态 -->
+      <div class="skeleton-loading" id="skeletonLoading" style="display: none;">
+        <div class="skeleton-card current-weather-skeleton">
+          <div class="skeleton-header">
+            <div class="skeleton-text skeleton-title"></div>
+            <div class="skeleton-text skeleton-subtitle"></div>
+          </div>
+          <div class="skeleton-main">
+            <div class="skeleton-icon"></div>
+            <div class="skeleton-temp"></div>
+          </div>
+          <div class="skeleton-details">
+            <div class="skeleton-detail-item"></div>
+            <div class="skeleton-detail-item"></div>
+            <div class="skeleton-detail-item"></div>
+            <div class="skeleton-detail-item"></div>
+          </div>
+        </div>
+
+        <div class="skeleton-card advice-skeleton">
+          <div class="skeleton-text skeleton-section-title"></div>
+          <div class="skeleton-advice-content">
+            <div class="skeleton-icon-small"></div>
+            <div class="skeleton-text-lines">
+              <div class="skeleton-text-line"></div>
+              <div class="skeleton-text-line"></div>
+              <div class="skeleton-text-line short"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="skeleton-card forecast-skeleton">
+          <div class="skeleton-text skeleton-section-title"></div>
+          <div class="skeleton-forecast-cards">
+            <div class="skeleton-forecast-card"></div>
+            <div class="skeleton-forecast-card"></div>
+            <div class="skeleton-forecast-card"></div>
+          </div>
+        </div>
       </div>
 
       <div class="error-message" id="errorMessage" style="display: none;">
@@ -92,10 +133,15 @@
         </div>
 
         <div class="travel-advice" id="travelAdvice">
-          <h3>出行建议</h3>
-          <div class="advice-content">
+          <div class="advice-header">
+            <h3>出行建议</h3>
+            <button id="toggleAdvice" class="toggle-advice-btn">
+              <span class="toggle-icon">▼</span>
+            </button>
+          </div>
+          <div class="advice-content" id="adviceContent">
             <div class="advice-icon" id="adviceIcon">☀️</div>
-            <p id="adviceText">今天天气晴朗，适合外出活动。建议涂抹防晒霜，注意防晒。</p>
+            <p id="adviceText" class="advice-text">今天天气晴朗，适合外出活动。建议涂抹防晒霜，注意防晒。</p>
           </div>
         </div>
 
@@ -103,8 +149,10 @@
           <h3>未来三天天气预报</h3>
           <div class="forecast-container">
             <button class="scroll-btn left" id="scrollLeft">‹</button>
-            <div class="forecast-cards" id="forecastCards">
-              <!-- 天气预报卡片将通过JavaScript动态生成 -->
+            <div class="forecast-cards-wrapper" id="forecastCardsWrapper">
+              <div class="forecast-cards" id="forecastCards">
+                <!-- 天气预报卡片将通过JavaScript动态生成 -->
+              </div>
             </div>
             <button class="scroll-btn right" id="scrollRight">›</button>
           </div>
